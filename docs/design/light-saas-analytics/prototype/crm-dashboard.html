@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Performance — Light SaaS Analytics</title>
+<style>
+  :root{
+    --bg:#E7EBEE; --surface:#FFFFFF;
+    --text-primary:#111318; --text-secondary:#687078; --text-muted:#969DA5;
+    --border:#E5E9ED; --track:#EDF0F3;
+    --accent:#5542D6; --accent-soft:#8170ED; --blue:#4085EA;
+    --c1:#5542D6; --c2:#0B9298; --c3:#8170ED; --c4:#1E8A6E; --c5:#4085EA;
+    --positive:#27BDA9; --positive-bg:#DFF7F2; --positive-text:#14806C;
+    --negative:#E95D79; --negative-bg:#FDE7ED; --negative-text:#D6455D;
+    --radius-card:10px; --radius-btn:6px; --radius-badge:5px;
+    --shadow:0 1px 2px rgba(17,19,24,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text-primary);
+    font-family:Inter,"Plus Jakarta Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:12px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  .page{max-width:1180px;margin:0 auto;padding:28px 24px 40px}
+
+  /* ── Header ─────────────────────────────── */
+  .page-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .page-title h1{font-size:18px;font-weight:600;letter-spacing:-.01em}
+  .page-title p{font-size:11px;color:var(--text-muted);margin-top:2px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-btn);
+    font:inherit;font-size:11px;font-weight:500;color:var(--text-secondary);cursor:pointer;
+  }
+  .btn:hover{border-color:#d3d9df;color:var(--text-primary)}
+  .btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .btn.is-active{border-color:var(--accent);color:var(--accent);background:#f4f2fd}
+  .btn.is-active .count{background:var(--accent);color:#fff;border-radius:8px;padding:0 5px;font-size:9px;line-height:14px}
+
+  /* ── Grid ───────────────────────────────── */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px}
+  .card{
+    background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow);
+    padding:18px;min-width:0;
+  }
+  .span-4{grid-column:span 4}.span-5{grid-column:span 5}.span-7{grid-column:span 7}.span-12{grid-column:span 12}
+  @media(max-width:860px){.span-4{grid-column:span 12}.span-5{grid-column:span 12}.span-7{grid-column:span 12}}
+
+  /* ── KPI cards ──────────────────────────── */
+  .kpi{display:flex;flex-direction:column;gap:8px;min-height:78px;justify-content:center}
+  .kpi-label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--text-secondary)}
+  .kpi-label svg{width:15px;height:15px;stroke:var(--text-muted);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .kpi-row{display:flex;align-items:baseline;gap:10px}
+  .kpi-value{font-size:24px;font-weight:600;letter-spacing:-.01em}
+  .badge{
+    display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:var(--radius-badge);
+    font-size:10px;font-weight:500;
+  }
+  .badge.up{background:var(--positive-bg);color:var(--positive-text)}
+  .badge.down{background:var(--negative-bg);color:var(--negative-text)}
+  .kpi-note{font-size:10px;color:var(--text-muted)}
+
+  /* ── Card headers ───────────────────────── */
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:4px}
+  .card-title{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--text-secondary)}
+  .card-title svg{width:15px;height:15px;stroke:var(--text-muted);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .card-actions{display:flex;gap:6px}
+  .card-actions .btn{height:26px;padding:0 9px;font-size:10px}
+  .headline{margin:8px 0 2px}
+  .headline .big{font-size:22px;font-weight:600;letter-spacing:-.01em}
+  .headline-sub{display:flex;align-items:center;gap:8px;margin-top:4px}
+  .headline-sub .kpi-note{font-size:10px}
+  .see-all{font-size:11px;font-weight:500;color:var(--accent);text-decoration:none}
+
+  /* ── Legend / chips ─────────────────────── */
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 2px}
+  .legend span{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:var(--text-secondary)}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+  svg.chart{display:block;width:100%;height:auto}
+  svg.chart text{font-family:inherit}
+  .axis-label{font-size:10px;fill:var(--text-muted)}
+  .cap-label{font-size:10px;font-weight:500;fill:var(--text-secondary)}
+  .gridline{stroke:#F0F2F5;stroke-width:1}
+
+  /* ── Distribution list ──────────────────── */
+  .dist-list{display:flex;flex-direction:column;gap:9px;margin:12px 0 6px}
+  .dist-list li{display:flex;align-items:center;gap:8px;list-style:none;font-size:11px}
+  .dist-list .name{color:var(--text-secondary)}
+  .dist-list .val{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+  .dist-list .pct{color:var(--text-muted);width:34px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* ── Table ──────────────────────────────── */
+  table.ops{width:100%;border-collapse:collapse;margin-top:8px}
+  table.ops th{
+    text-align:left;font-size:10px;font-weight:500;color:var(--text-muted);
+    padding:6px 8px;border-bottom:1px solid var(--border);
+  }
+  table.ops td{padding:0 8px;height:42px;border-bottom:1px solid #F0F2F5;font-size:11px;vertical-align:middle}
+  table.ops tr:last-child td{border-bottom:none}
+  table.ops th.num,table.ops td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .person{display:flex;align-items:center;gap:9px;font-weight:500}
+  .avatar{
+    width:22px;height:22px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:9px;font-weight:600;color:#fff;
+  }
+  .conv{display:flex;align-items:center;gap:8px}
+  .bar-track{width:72px;height:5px;border-radius:3px;background:var(--track);overflow:hidden}
+  .bar-fill{height:100%;border-radius:3px;background:var(--accent)}
+  .sla{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+  .sla .dot{width:6px;height:6px}
+
+  /* ── Alerts ─────────────────────────────── */
+  .alerts{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+  @media(max-width:860px){.alerts{grid-template-columns:1fr}}
+  .alert{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:8px}
+  .alert svg{width:15px;height:15px;flex:none;margin-top:1px;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .alert.bad svg{stroke:var(--negative)}
+  .alert.warn svg{stroke:#C08A1D}
+  .alert.good svg{stroke:var(--positive)}
+  .alert b{display:block;font-size:11px;font-weight:600;margin-bottom:2px}
+  .alert p{font-size:10px;color:var(--text-secondary)}
+
+  /* ── Data table fallback ────────────────── */
+  details.data-table{margin-top:10px}
+  details.data-table summary{font-size:10px;color:var(--text-muted);cursor:pointer;user-select:none}
+  details.data-table table{width:100%;border-collapse:collapse;margin-top:8px}
+  details.data-table th,details.data-table td{
+    font-size:10px;padding:4px 8px;border-bottom:1px solid #F0F2F5;text-align:right;font-variant-numeric:tabular-nums
+  }
+  details.data-table th:first-child,details.data-table td:first-child{text-align:left}
+  details.data-table th{color:var(--text-muted);font-weight:500}
+
+  /* ── Tooltip ────────────────────────────── */
+  #tooltip{
+    position:fixed;pointer-events:none;z-index:10;display:none;
+    background:var(--text-primary);color:#fff;border-radius:6px;padding:7px 10px;
+    font-size:10px;line-height:1.5;box-shadow:0 4px 12px rgba(17,19,24,.18);max-width:220px;
+  }
+  #tooltip .t-title{font-weight:600;margin-bottom:2px}
+  #tooltip .t-row{display:flex;gap:10px;justify-content:space-between}
+  #tooltip .t-row span:last-child{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header + filtros globais -->
+  <header class="page-header">
+    <div class="page-title">
+      <h1>CRM Performance</h1>
+      <p>Super Estoque · atualizado há 2 min</p>
+    </div>
+    <div class="filters">
+      <button class="btn is-active">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        Out – Dez <span class="count">3m</span>
+      </button>
+      <button class="btn">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        Canal
+      </button>
+      <button class="btn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        Responsável
+      </button>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- KPIs -->
+    <section class="card span-4">
+      <div class="kpi">
+        <div class="kpi-label">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 8h6M19 5v6"/></svg>
+          Leads captados
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-value">5.840</span>
+          <span class="badge up">15,8% ↑</span>
+        </div>
+        <span class="kpi-note">vs. trimestre anterior</span>
+      </div>
+    </section>
+
+    <section class="card span-4">
+      <div class="kpi">
+        <div class="kpi-label">
+          <svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 14l4-4 3 3 6-6"/></svg>
+          Conversão geral
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-value">14,6%</span>
+          <span class="badge up">+2,4 p.p. ↑</span>
+        </div>
+        <span class="kpi-note">vs. trimestre anterior</span>
+      </div>
+    </section>
+
+    <section class="card span-4">
+      <div class="kpi">
+        <div class="kpi-label">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1-1.7 2.5-1.7s2.5.7 2.5 1.7c0 2.4-5 1.6-5 4 0 1 1 1.7 2.5 1.7s2.5-.7 2.5-1.7"/></svg>
+          Receita gerada
+        </div>
+        <div class="kpi-row">
+          <span class="kpi-value">R$ 186.420</span>
+          <span class="badge up">18,7% ↑</span>
+        </div>
+        <span class="kpi-note">vs. trimestre anterior</span>
+      </div>
+    </section>
+
+    <!-- Evolução do funil -->
+    <section class="card span-7">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
+          Evolução do funil
+        </div>
+        <div class="card-actions">
+          <button class="btn"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtrar</button>
+          <button class="btn"><svg viewBox="0 0 24 24"><path d="M8 7l4-4 4 4M12 3v18"/></svg>Ordenar</button>
+        </div>
+      </div>
+      <div class="headline"><span class="big">R$ 186.420</span></div>
+      <div class="headline-sub">
+        <span class="badge up">18,7% ↑</span>
+        <span class="kpi-note">+R$ 29.360 vs. trimestre anterior</span>
+      </div>
+      <div class="legend" id="funnel-legend"></div>
+      <svg class="chart" id="funnel-chart" viewBox="0 0 640 250" role="img"
+           aria-label="Composição do funil por mês: outubro, novembro e dezembro"></svg>
+      <details class="data-table">
+        <summary>Ver dados em tabela</summary>
+        <table id="funnel-table"></table>
+      </details>
+    </section>
+
+    <!-- Vendas por dia -->
+    <section class="card span-5">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="16" y="10" width="4" height="10" rx="1"/></svg>
+          Vendas por dia
+        </div>
+        <div class="card-actions"><button class="btn is-active">Semanal</button></div>
+      </div>
+      <div class="headline"><span class="big">853</span></div>
+      <div class="headline-sub">
+        <span class="badge up">8,3% ↑</span>
+        <span class="kpi-note">+65 vendas vs. período anterior</span>
+      </div>
+      <svg class="chart" id="week-chart" viewBox="0 0 300 200" role="img"
+           aria-label="Vendas por dia da semana, terça-feira selecionada"></svg>
+      <details class="data-table">
+        <summary>Ver dados em tabela</summary>
+        <table id="week-table"></table>
+      </details>
+    </section>
+
+    <!-- Origem dos leads -->
+    <section class="card span-5">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 6.2"/></svg>
+          Origem dos leads
+        </div>
+      </div>
+      <ul class="dist-list" id="dist-list"></ul>
+      <svg class="chart" id="donut-chart" viewBox="0 0 300 130" role="img"
+           aria-label="Distribuição de leads por canal de origem"></svg>
+    </section>
+
+    <!-- Performance por responsável -->
+    <section class="card span-7">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M14.5 19.5c.4-2.6 2.4-3.9 4.8-3.5"/></svg>
+          Performance por responsável
+        </div>
+        <a class="see-all" href="#">Ver todos</a>
+      </div>
+      <table class="ops" id="ops-table">
+        <thead>
+          <tr>
+            <th>Responsável</th>
+            <th class="num">Leads</th>
+            <th>Conversão</th>
+            <th class="num">SLA</th>
+            <th class="num">Receita</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- Alertas -->
+    <section class="card span-12">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.5v.5"/></svg>
+          Alertas, insights e oportunidades
+        </div>
+      </div>
+      <div class="alerts">
+        <div class="alert bad">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+          <div><b>12 leads sem ação há mais de 24h</b>
+          <p>João Silva parado em Proposta há 26h (Ana). Loja Central em Diagnóstico há 18h (Eduardo IA).</p></div>
+        </div>
+        <div class="alert warn">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 3.5"/></svg>
+          <div><b>SLA de primeira resposta em queda</b>
+          <p>WhatsApp caiu para 84% dentro do SLA nesta semana (meta: 90%). Gargalo entre 11h e 14h.</p></div>
+        </div>
+        <div class="alert good">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>
+          <div><b>Terça concentra 18,5% das vendas</b>
+          <p>Melhor dia do funil. Reforçar equipe e campanhas de remarketing às segundas à noite.</p></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+/* ───────── Dados ───────── */
+const STAGES = [
+  { key:'vendas',       label:'Vendas',        color:'#5542D6' },
+  { key:'propostas',    label:'Propostas',     color:'#0B9298' },
+  { key:'qualificados', label:'Qualificados',  color:'#8170ED' },
+  { key:'atendidos',    label:'Atendidos',     color:'#1E8A6E' },
+  { key:'novos',        label:'Novos leads',   color:'#4085EA' },
+];
+const FUNNEL = [ // valores exclusivos por estágio final; soma = leads captados do mês
+  { month:'Out', values:[198,124,288,785,285] },
+  { month:'Nov', values:[271,130,341,906,292] },
+  { month:'Dez', values:[384,114,405,1009,308] },
+];
+const WEEK = [
+  { day:'Dom', v:74 },{ day:'Seg', v:132 },{ day:'Ter', v:158, active:true },
+  { day:'Qua', v:141 },{ day:'Qui', v:129 },{ day:'Sex', v:122 },{ day:'Sáb', v:97 },
+];
+const ORIGIN = [
+  { label:'Meta Ads', pct:42, leads:2453, color:'#5542D6' },
+  { label:'WhatsApp', pct:31, leads:1810, color:'#0B9298' },
+  { label:'Orgânico', pct:17, leads: 993, color:'#4085EA' },
+  { label:'Outros',   pct:10, leads: 584, color:'#969DA5' },
+];
+const TEAM = [
+  { name:'Eduardo IA', initials:'EI', color:'#5542D6', leads:2120, conv:16.4, sla:96, revenue:'R$ 74.480' },
+  { name:'Ana',        initials:'AN', color:'#0B9298', leads:1610, conv:18.3, sla:92, revenue:'R$ 58.900' },
+  { name:'Carlos',     initials:'CA', color:'#4085EA', leads:1240, conv:11.8, sla:84, revenue:'R$ 33.740' },
+  { name:'Beatriz',    initials:'BE', color:'#1E8A6E', leads: 870, conv: 7.4, sla:78, revenue:'R$ 19.300' },
+];
+
+const SVG = 'http://www.w3.org/2000/svg';
+const fmt = n => n.toLocaleString('pt-BR');
+const el = (name, attrs, parent) => {
+  const node = document.createElementNS(SVG, name);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(node);
+  return node;
+};
+
+/* ───────── Tooltip ───────── */
+const tip = document.getElementById('tooltip');
+function bindTip(node, html){
+  node.addEventListener('mousemove', e => {
+    tip.innerHTML = html;
+    tip.style.display = 'block';
+    const pad = 14;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    const r = tip.getBoundingClientRect();
+    if (x + r.width > innerWidth - 8)  x = e.clientX - r.width - pad;
+    if (y + r.height > innerHeight - 8) y = e.clientY - r.height - pad;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  node.addEventListener('mouseleave', () => tip.style.display = 'none');
+}
+
+/* ───────── Evolução do funil (connected stacked bars) ───────── */
+(function renderFunnel(){
+  const svg = document.getElementById('funnel-chart');
+  const W = 640, H = 250, top = 18, bottom = 26, left = 44, right = 12;
+  const plotH = H - top - bottom;
+  const maxTotal = Math.max(...FUNNEL.map(m => m.values.reduce((a,b)=>a+b,0)));
+  const scale = plotH / (Math.ceil(maxTotal/1000)*1000);
+  const colW = 68, gap2 = 2;
+  const n = FUNNEL.length;
+  const slot = (W - left - right) / n;
+  const xs = FUNNEL.map((_,i) => left + slot*i + (slot-colW)/2);
+  const baseline = H - bottom;
+
+  // gridlines + eixo Y
+  for (let v = 0; v <= Math.ceil(maxTotal/1000)*1000; v += 1000){
+    const y = baseline - v*scale;
+    el('line', {x1:left, x2:W-right, y1:y, y2:y, class:'gridline'}, svg);
+    const t = el('text', {x:left-8, y:y+3, 'text-anchor':'end', class:'axis-label'}, svg);
+    t.textContent = fmt(v);
+  }
+
+  // limites de cada segmento por mês (para colunas e ribbons)
+  const bounds = FUNNEL.map(m => {
+    let acc = 0;
+    return m.values.map(v => {
+      const y0 = baseline - acc*scale;
+      acc += v;
+      const y1 = baseline - acc*scale;
+      return {y0, y1, v};
+    });
+  });
+
+  // ribbons entre meses (abaixo das colunas)
+  for (let i = 0; i < n-1; i++){
+    STAGES.forEach((s, si) => {
+      const a = bounds[i][si], b = bounds[i+1][si];
+      el('polygon', {
+        points:`${xs[i]+colW},${a.y1} ${xs[i+1]},${b.y1} ${xs[i+1]},${b.y0} ${xs[i]+colW},${a.y0}`,
+        fill:s.color, opacity:.12
+      }, svg);
+    });
+  }
+
+  // colunas empilhadas (gaps de 2px em cor de superfície; topo arredondado no último segmento)
+  FUNNEL.forEach((m, i) => {
+    const total = m.values.reduce((a,b)=>a+b,0);
+    STAGES.forEach((s, si) => {
+      const seg = bounds[i][si];
+      const isTop = si === STAGES.length-1;
+      const y = seg.y1 + (isTop ? 0 : 0);
+      const h = Math.max(1, (seg.y0 - seg.y1) - (isTop ? 0 : gap2));
+      let node;
+      if (isTop){
+        const r = 4, x = xs[i], yt = seg.y1, hh = seg.y0 - seg.y1;
+        node = el('path', {d:
+          `M${x},${yt+hh} L${x},${yt+r} Q${x},${yt} ${x+r},${yt} L${x+colW-r},${yt} Q${x+colW},${yt} ${x+colW},${yt+r} L${x+colW},${yt+hh} Z`,
+          fill:s.color}, svg);
+      } else {
+        node = el('rect', {x:xs[i], y:seg.y1+gap2, width:colW, height:h, fill:s.color}, svg);
+      }
+      bindTip(node, `<div class="t-title">${s.label} · ${m.month}</div>
+        <div class="t-row"><span>Leads</span><span>${fmt(seg.v)}</span></div>
+        <div class="t-row"><span>Participação</span><span>${(seg.v/total*100).toFixed(1).replace('.',',')}%</span></div>`);
+    });
+    // rótulo direto: total no topo da coluna
+    const capY = bounds[i][STAGES.length-1].y1 - 7;
+    const t = el('text', {x:xs[i]+colW/2, y:capY, 'text-anchor':'middle', class:'cap-label'}, svg);
+    t.textContent = fmt(total);
+    // rótulo do mês
+    const mx = el('text', {x:xs[i]+colW/2, y:H-8, 'text-anchor':'middle', class:'axis-label'}, svg);
+    mx.textContent = m.month;
+  });
+
+  // legenda
+  const legend = document.getElementById('funnel-legend');
+  STAGES.forEach(s => {
+    const span = document.createElement('span');
+    span.innerHTML = `<i class="dot" style="background:${s.color}"></i>${s.label}`;
+    legend.appendChild(span);
+  });
+
+  // tabela acessível
+  const table = document.getElementById('funnel-table');
+  table.innerHTML =
+    `<tr><th>Estágio</th>${FUNNEL.map(m=>`<th>${m.month}</th>`).join('')}</tr>` +
+    STAGES.map((s,si)=>`<tr><td>${s.label}</td>${FUNNEL.map(m=>`<td>${fmt(m.values[si])}</td>`).join('')}</tr>`).join('') +
+    `<tr><td><b>Total</b></td>${FUNNEL.map(m=>`<td><b>${fmt(m.values.reduce((a,b)=>a+b,0))}</b></td>`).join('')}</tr>`;
+})();
+
+/* ───────── Vendas por dia ───────── */
+(function renderWeek(){
+  const svg = document.getElementById('week-chart');
+  const W = 300, H = 200, top = 20, bottom = 24, left = 8, right = 8;
+  const plotH = H - top - bottom;
+  const max = Math.max(...WEEK.map(d=>d.v));
+  const scale = plotH / max;
+  const slot = (W-left-right)/WEEK.length, barW = 22;
+  const baseline = H - bottom;
+
+  WEEK.forEach((d, i) => {
+    const x = left + slot*i + (slot-barW)/2;
+    const h = d.v*scale, y = baseline-h, r = 4;
+    const color = d.active ? '#5542D6' : '#EDF0F3';
+    const bar = el('path', {d:
+      `M${x},${baseline} L${x},${y+r} Q${x},${y} ${x+r},${y} L${x+barW-r},${y} Q${x+barW},${y} ${x+barW},${y+r} L${x+barW},${baseline} Z`,
+      fill:color}, svg);
+    // alvo de hover maior que a marca
+    const hit = el('rect', {x:left+slot*i, y:top, width:slot, height:plotH, fill:'transparent'}, svg);
+    const html = `<div class="t-title">${d.day}</div>
+      <div class="t-row"><span>Vendas</span><span>${fmt(d.v)}</span></div>`;
+    bindTip(bar, html); bindTip(hit, html);
+    if (d.active){
+      const t = el('text', {x:x+barW/2, y:y-7, 'text-anchor':'middle', class:'cap-label'}, svg);
+      t.textContent = fmt(d.v);
+    }
+    const lbl = el('text', {x:x+barW/2, y:H-7, 'text-anchor':'middle', class:'axis-label'}, svg);
+    lbl.textContent = d.day;
+  });
+
+  document.getElementById('week-table').innerHTML =
+    `<tr>${WEEK.map(d=>`<th>${d.day}</th>`).join('')}</tr>` +
+    `<tr>${WEEK.map(d=>`<td>${fmt(d.v)}</td>`).join('')}</tr>`;
+})();
+
+/* ───────── Origem dos leads (donut semicircular) ───────── */
+(function renderDonut(){
+  const svg = document.getElementById('donut-chart');
+  const cx = 150, cy = 122, rOut = 92, rIn = 60;
+  const gapRad = 2/rOut * 2; // ~2px de gap em cor de superfície
+  let angle = Math.PI; // começa à esquerda e varre até 0 (semicírculo superior)
+  const total = ORIGIN.reduce((a,o)=>a+o.pct,0);
+
+  ORIGIN.forEach(o => {
+    const sweep = (o.pct/total)*Math.PI;
+    const a0 = angle - gapRad/2, a1 = angle - sweep + gapRad/2;
+    angle -= sweep;
+    // pontos no semicírculo superior: x = cx + r*cos(a), y = cy - r*sin(a), a de π→0
+    const pt = (r,a) => `${(cx + r*Math.cos(a)).toFixed(2)},${(cy - r*Math.sin(a)).toFixed(2)}`;
+    const large = (a0-a1) > Math.PI ? 1 : 0;
+    const d = `M${pt(rOut,a0)} A${rOut},${rOut} 0 ${large} 1 ${pt(rOut,a1)}` +
+              ` L${pt(rIn,a1)} A${rIn},${rIn} 0 ${large} 0 ${pt(rIn,a0)} Z`;
+    const seg = el('path', {d, fill:o.color}, svg);
+    bindTip(seg, `<div class="t-title">${o.label}</div>
+      <div class="t-row"><span>Leads</span><span>${fmt(o.leads)}</span></div>
+      <div class="t-row"><span>Participação</span><span>${o.pct}%</span></div>`);
+  });
+
+  // número central
+  const big = el('text', {x:cx, y:cy-18, 'text-anchor':'middle',
+    style:'font-size:22px;font-weight:600;fill:var(--text-primary)'}, svg);
+  big.textContent = '5.840';
+  const sub = el('text', {x:cx, y:cy-2, 'text-anchor':'middle', class:'axis-label'}, svg);
+  sub.textContent = 'leads no trimestre';
+
+  // lista (legenda + valores escritos)
+  const list = document.getElementById('dist-list');
+  ORIGIN.forEach(o => {
+    const li = document.createElement('li');
+    li.innerHTML = `<i class="dot" style="background:${o.color}"></i>
+      <span class="name">${o.label}</span>
+      <span class="val">${fmt(o.leads)}</span><span class="pct">${o.pct}%</span>`;
+    list.appendChild(li);
+  });
+})();
+
+/* ───────── Tabela de responsáveis ───────── */
+(function renderTeam(){
+  const tbody = document.querySelector('#ops-table tbody');
+  const maxConv = Math.max(...TEAM.map(t=>t.conv));
+  TEAM.forEach(t => {
+    const slaGood = t.sla >= 90;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="person">
+        <span class="avatar" style="background:${t.color}">${t.initials}</span>${t.name}
+      </span></td>
+      <td class="num">${fmt(t.leads)}</td>
+      <td><span class="conv">
+        <span class="bar-track"><span class="bar-fill" style="width:${(t.conv/maxConv*100).toFixed(0)}%"></span></span>
+        <span class="num">${t.conv.toFixed(1).replace('.',',')}%</span>
+      </span></td>
+      <td class="num"><span class="sla">
+        <i class="dot" style="background:${slaGood ? 'var(--positive)' : 'var(--negative)'}"></i>${t.sla}%
+      </span></td>
+      <td class="num">${t.revenue}</td>`;
+    tbody.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>
